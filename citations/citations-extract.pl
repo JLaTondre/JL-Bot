@@ -315,6 +315,7 @@ sub removeTemplates {
     # Remove templates from within a citation.
 
     my $citation = shift;
+    my $deferPipes = shift // 0;
 
     $citation =~ s/\{\{\s*subst:/{{/g;                                  # remove subst:
 
@@ -322,7 +323,16 @@ sub removeTemplates {
 
     for my $template (@$templates) {
 
+        # Nested templates may already have been handled with their parent.
+        next if index($citation, $template) == -1;
+
         my $start = $template;
+
+        # Resolve the contents first so enclosing rules see complete parameter values.
+        if ($template =~ /\{\{.*\{\{/s) {
+            my $contents = substr($template, 2, -2);
+            $template = '{{' . removeTemplates($contents, 1) . '}}';
+        }
 
         # several of these could be collapsed (conditional, or) but are left separate for simplicity | readability
 
@@ -498,10 +508,13 @@ sub removeTemplates {
         $citation =~ s/\Q$start\E/$template/;
     }
 
-    # pipe templates - must be after other template expansions
-    $citation =~ s/\{\{\s*!!\s*\}\}/||/ig;                              # replace {{!!}}
-    $citation =~ s/\{\{\s*!\s*\}\}/|/ig;                                # replace {{!}}
-    $citation =~ s/\{\{\s*pipe\s*\}\}/\|/ig;                            # replace {{pipe}}
+    # Recursive calls must preserve pipe templates for enclosing parameter parsing.
+    unless ($deferPipes) {
+        # pipe templates - must be after other template expansions
+        $citation =~ s/\{\{\s*!!\s*\}\}/||/ig;                              # replace {{!!}}
+        $citation =~ s/\{\{\s*!\s*\}\}/|/ig;                                # replace {{!}}
+        $citation =~ s/\{\{\s*pipe\s*\}\}/\|/ig;                            # replace {{pipe}}
+    }
 
     return $citation;
 }
