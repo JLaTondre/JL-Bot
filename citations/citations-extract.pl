@@ -391,6 +391,7 @@ sub removeTemplates {
 
         $template =~ s/\{\{\s*okina\s*\}\}/&#x02BB;/ig;                 # replace {{okina}}
         $template =~ s/\{\{\s*hamza\s*\}\}/&#x02BC;/ig;                 # replace {{hamza}}
+        $template =~ s/\{\{\s*softsign\s*\}\}/&#x02B9;/ig;              # replace {{softsign}}
 
         $template =~ s/\{\{\s*pi\s*\}\}/π/ig;                           # replace {{pi}}
 
@@ -498,6 +499,7 @@ sub removeTemplates {
     }
 
     # pipe templates - must be after other template expansions
+    $citation =~ s/\{\{\s*!!\s*\}\}/||/ig;                              # replace {{!!}}
     $citation =~ s/\{\{\s*!\s*\}\}/|/ig;                                # replace {{!}}
     $citation =~ s/\{\{\s*pipe\s*\}\}/\|/ig;                            # replace {{pipe}}
 
