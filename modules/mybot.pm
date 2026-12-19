@@ -442,6 +442,32 @@ sub getText {
     return $text, $timestamp, $revision;
 }
 
+sub getPageDetails {
+
+    # Retrieve resolved content and page status together, including disambiguation
+    # pageprops (which also work when the marking template is transcluded).
+
+    my ($self, $page) = @_;
+    croak "\nMyBot->getPageDetails: Page not specified!" unless ($page);
+    my $results = _api($self, 'MyBot->getPageDetails', {
+        action => 'query', titles => $page, redirects => 1,
+        prop => 'revisions|pageprops', ppprop => 'disambiguation',
+        rvprop => 'content', rvslots => 'main',
+    });
+    my ($record) = values %{$results->{query}->{pages} // {}};
+    croak "\nMyBot->getPageDetails: No page returned for $page"
+        unless ($record);
+    croak "\nMyBot->getPageDetails: Unavailable content for $page"
+        unless (exists $record->{missing} or exists $record->{invalid}
+            or defined $record->{revisions}->[0]->{slots}->{main}->{'*'});
+    return {
+        title => $record->{title},
+        text => $record->{revisions}->[0]->{slots}->{main}->{'*'},
+        missing => exists $record->{missing} || exists $record->{invalid},
+        disambiguation => exists $record->{pageprops}->{disambiguation},
+    };
+}
+
 sub saveText {
 
     # This subroutine saves the new text of a page.  It is passed the page name,
