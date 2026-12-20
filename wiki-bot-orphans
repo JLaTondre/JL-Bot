@@ -67,7 +67,8 @@ my @dabTemplates = (                  # dab templates
 
 my $userinfo = $ENV{'WIKI_CONFIG_DIR'} .  '/bot-info.txt';  # user & pass info file
 
-my @problems;     # pages with problems
+my @nameProblems;       # pages skipped because of their title
+my @removalProblems;    # pages where template removal made no change
 
 #
 # Subroutines
@@ -197,7 +198,7 @@ sub deorphan {
 
     # This subroutine deorphans an article.  It is passed the bot and page to
     # process.  It returns nothing.  It uses the globals @orphanTemplates and
-    # @problems.
+    # @removalProblems.
 
     my $bot  = shift;
     my $page = shift;
@@ -208,7 +209,7 @@ sub deorphan {
 
     if ($text eq $new) {
         warn "  no change made! Huh?!?\n\n";
-        push @problems, $page;
+        push @removalProblems, $page;
     }
     else {
         print "  saving change ...\n\n";
@@ -305,7 +306,7 @@ for my $page (sort keys %$orphans) {
         ($page =~ / \(surname\)$/)        or
         ($page =~ / \(name\)$/)           ) {
         print "  need to handle\n\n";
-        push @problems, $page;
+        push @nameProblems, $page;
         next;
     }
 
@@ -330,9 +331,17 @@ for my $page (sort keys %$orphans) {
 
 }
 
-if (@problems) {
-    print "\n\nProblems:\n\n";
-    for (sort @problems) {
+if (@nameProblems) {
+    print "\n\nProblems based on page name:\n\n";
+    for (sort @nameProblems) {
+        print "  $_\n";
+    }
+    print "\n";
+}
+
+if (@removalProblems) {
+    print "\n\nProblems removing orphan template (no change made):\n\n";
+    for (sort @removalProblems) {
         print "  $_\n";
     }
     print "\n";
